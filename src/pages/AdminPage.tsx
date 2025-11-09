@@ -4,6 +4,45 @@ import { ArrowLeft, Home, Settings, FileText, CalendarDays, DollarSign } from "l
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSync } from "@/contexts/SyncContext";
 
+const OverviewTab: React.FC = () => {
+  const { t } = useLanguage();
+  const { airbnbICalUrl, bookingICalUrl, lastSyncAt, syncError, setICalUrls, syncNow } = useSync();
+  const [airbnb, setAirbnb] = useState(airbnbICalUrl || "");
+  const [booking, setBooking] = useState(bookingICalUrl || "");
+
+  return (
+    <div>
+      <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">{t("admin.dashboard.title")}</h1>
+      <h2 className="text-2xl font-light uppercase tracking-[0.1em] mb-6">Synchronizacja iCal</h2>
+      <div className="grid grid-cols-1 gap-4 mb-6">
+        <label className="text-sm uppercase tracking-wider">
+          Airbnb iCal URL
+          <input value={airbnb} onChange={(e) => setAirbnb(e.target.value)} className="mt-2 w-full p-3 border border-black/10" placeholder="https://..." />
+        </label>
+        <label className="text-sm uppercase tracking-wider">
+          Booking iCal URL
+          <input value={booking} onChange={(e) => setBooking(e.target.value)} className="mt-2 w-full p-3 border border-black/10" placeholder="https://..." />
+        </label>
+        <div className="flex gap-3">
+          <button onClick={() => setICalUrls({ airbnb, booking })} className="bg-black text-white px-6 py-3 text-sm uppercase tracking-wider">Zapisz</button>
+          <button onClick={() => syncNow("default-apartment")} className="bg-white border border-black/10 px-6 py-3 text-sm uppercase tracking-wider">Synchronizuj teraz</button>
+        </div>
+        {lastSyncAt && <div className="text-xs text-black/60">Ostatnia synchronizacja: {new Date(lastSyncAt).toLocaleString()}</div>}
+        {syncError && <div className="text-xs text-red-600">Błąd: {syncError}</div>}
+      </div>
+
+      <div className="mt-8 p-6 border border-black/10 bg-white">
+        <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">Quick Stats</h3>
+        <ul className="list-disc list-inside text-black/70 space-y-2">
+          <li>Total Apartments: 3</li>
+          <li>Active Bookings: 2</li>
+          <li>Monthly Revenue: 3000 PLN</li>
+        </ul>
+      </div>
+    </div>
+  );
+};
+
 export const AdminPage = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
