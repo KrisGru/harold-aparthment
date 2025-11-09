@@ -43,7 +43,7 @@ export const App = () => {
                 <Route path="/admin" element={<AdminPage />} />
               </Routes>
               <CookieConsent />
-              <EntryModal />
+              <StartModal />
             </div>
           </Router>
         </SyncProvider>
