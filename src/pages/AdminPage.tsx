@@ -159,22 +159,7 @@ export const AdminPage = () => {
           )}
 
           {activeTab === "apartments" && (
-            <div>
-              <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">Apartments Management</h1>
-              <h2 className="text-2xl font-light uppercase tracking-[0.1em] mb-6">List of Apartments</h2>
-              <p className="text-black/70">Placeholder for apartment listing and editing.</p>
-              <div className="mt-8 p-6 border border-black/10 bg-white">
-                <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">Apartment Details</h3>
-                <ul className="list-disc list-inside text-black/70 space-y-2">
-                  <li>Apartment Krakow 1: Active</li>
-                  <li>Apartment Krakow 2: Active</li>
-                  <li>Apartment Wieliczka: Active</li>
-                </ul>
-                <button className="mt-4 bg-black text-white px-6 py-3 text-sm uppercase tracking-wider hover:bg-black/90 transition-colors">
-                  Add New Apartment
-                </button>
-              </div>
-            </div>
+            <ApartmentsTab />
           )}
 
           {activeTab === "bookings" && (
