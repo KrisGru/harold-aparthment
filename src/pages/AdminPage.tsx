@@ -12,9 +12,8 @@ export const AdminPage = () => {
   const [password, setPassword] = useState("");
   const [activeTab, setActiveTab] = useState("overview"); // 'overview', 'apartments', 'bookings', 'invoices'
 
-  // Hardcoded credentials for demo purposes
-  const ADMIN_EMAIL = "admin@example.com";
-  const ADMIN_PASSWORD = "adminpassword";
+  const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || "admin@example.com";
+  const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || "adminpassword";
 
   const handleLogin = () => {
     if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
