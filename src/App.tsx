@@ -32,17 +32,22 @@ const HomePage = () => (
 export const App = () => {
   return (
     <LanguageProvider>
-      <Router>
-        <div className="bg-white text-black min-h-screen overflow-x-hidden">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/apartment/:id" element={<ApartmentDetail />} />
-            <Route path="/attraction/:id" element={<AttractionDetailPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-          </Routes>
-          <CookieConsent />
-        </div>
-      </Router>
+      <ReservationProvider>
+        <SyncProvider>
+          <Router>
+            <div className="bg-white text-black min-h-screen overflow-x-hidden">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/apartment/:id" element={<ApartmentDetail />} />
+                <Route path="/attraction/:id" element={<AttractionDetailPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+              </Routes>
+              <CookieConsent />
+              <EntryModal />
+            </div>
+          </Router>
+        </SyncProvider>
+      </ReservationProvider>
     </LanguageProvider>
   );
 };
