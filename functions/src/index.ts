@@ -155,6 +155,28 @@ export const stripeWebhook = functions.https.onRequest(async (req, res) => {
   }
 });
 
+export const saveApartmentSettings = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  try {
+    const { apartmentId, airbnbICalUrl, bookingICalUrl, minStay, basePrice } = req.body || {};
+    if (!apartmentId) return res.status(400).json({ error: 'Missing apartmentId' });
+    const ref = db.doc(`apartments/${apartmentId}/settings/main`);
+    await ref.set({
+      airbnbICalUrl: airbnbICalUrl || null,
+      bookingICalUrl: bookingICalUrl || null,
+      minStay: minStay ?? 2,
+      basePrice: basePrice ?? null,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return res.json({ ok: true });
+  } catch (e: any) {
+    return res.status(500).json({ error: e?.message || 'Save settings error' });
+  }
+});
+
 export const importICal = functions.https.onRequest(async (req, res) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
