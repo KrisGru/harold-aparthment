@@ -116,19 +116,7 @@ export const AdminPage = () => {
         {/* Main Content Area */}
         <div className="lg:w-4/5 bg-stone-100 p-8 border border-black/10">
           {activeTab === "overview" && (
-            <div>
-              <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">{t("admin.dashboard.title")}</h1>
-              <h2 className="text-2xl font-light uppercase tracking-[0.1em] mb-6">{t("admin.overview.apartmentTitle")}</h2>
-              <p className="text-black/70">Placeholder for overview content.</p>
-              <div className="mt-8 p-6 border border-black/10 bg-white">
-                <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">Quick Stats</h3>
-                <ul className="list-disc list-inside text-black/70 space-y-2">
-                  <li>Total Apartments: 3</li>
-                  <li>Active Bookings: 2</li>
-                  <li>Monthly Revenue: 3000 PLN</li>
-                </ul>
-              </div>
-            </div>
+            <OverviewTab />
           )}
 
           {activeTab === "apartments" && (
