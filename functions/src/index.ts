@@ -248,3 +248,20 @@ function mergeRangesServer(ranges: { start: Date; end: Date }[]) {
   out.push(cur);
   return out;
 }
+
+export const upsertPricingRule = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  try {
+    const { apartmentId, startDate, endDate, basePrice, minStay } = req.body || {};
+    if (!apartmentId || !startDate || !endDate || !basePrice) return res.status(400).json({ error: 'Missing fields' });
+    const col = db.collection(`apartments/${apartmentId}/pricingRules`);
+    const doc = col.doc();
+    await doc.set({ startDate, endDate, basePrice: Number(basePrice), minStay: minStay ?? 2, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    return res.json({ ok: true, id: doc.id });
+  } catch (e: any) {
+    return res.status(500).json({ error: e?.message || 'Save pricing rule error' });
+  }
+});
