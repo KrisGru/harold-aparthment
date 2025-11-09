@@ -2,6 +2,80 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Home, Settings, FileText, CalendarDays, DollarSign } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useSync } from "@/contexts/SyncContext";
+import { CalendarManager } from "@/components/admin/CalendarManager";
+
+const OverviewTab: React.FC = () => {
+  const { t } = useLanguage();
+  const { lastSyncAtByApartment, syncError } = useSync();
+
+  return (
+    <div>
+      <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">{t("admin.dashboard.title")}</h1>
+      <h2 className="text-2xl font-light uppercase tracking-[0.1em] mb-6">Przegląd</h2>
+      {syncError && <div className="text-xs text-red-600 mb-4">Błąd: {syncError}</div>}
+      <div className="text-sm text-black/60">Ostatnie synchronizacje: {Object.entries(lastSyncAtByApartment).length || 0}</div>
+
+      <div className="mt-8 p-6 border border-black/10 bg-white">
+        <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">Quick Stats</h3>
+        <ul className="list-disc list-inside text-black/70 space-y-2">
+          <li>Łączna liczba apartamentów: 3</li>
+          <li>Aktywne rezerwacje: —</li>
+          <li>Miesięczny przychód: —</li>
+        </ul>
+      </div>
+    </div>
+  );
+};
+
+const ApartmentsTab: React.FC = () => {
+  const { t } = useLanguage();
+  const { urlsByApartment, setApartmentICalUrls, syncNow, lastSyncAtByApartment } = useSync();
+  const apartmentIds = ["krakow1", "krakow2", "wieliczka"];
+
+  return (
+    <div>
+      <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">Apartamenty</h1>
+      {apartmentIds.map((id) => {
+        const urls = urlsByApartment[id] || { airbnb: "", booking: "" } as any;
+        return (
+          <div key={id} className="mb-10 p-6 border border-black/10 bg-white">
+            <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">{id}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <label className="text-sm uppercase tracking-wider">
+                Booking.com iCal URL
+                <input
+                  className="mt-2 w-full p-3 border border-black/10"
+                  placeholder="https://..."
+                  value={urls.booking || ""}
+                  onChange={(e) => setApartmentICalUrls(id, { booking: e.target.value })}
+                />
+                <div className="text-[11px] text-black/50 mt-1">// Paste your Booking.com iCal link here</div>
+              </label>
+              <label className="text-sm uppercase tracking-wider">
+                Airbnb iCal URL
+                <input
+                  className="mt-2 w-full p-3 border border-black/10"
+                  placeholder="https://..."
+                  value={urls.airbnb || ""}
+                  onChange={(e) => setApartmentICalUrls(id, { airbnb: e.target.value })}
+                />
+                <div className="text-[11px] text-black/50 mt-1">// Paste your Airbnb iCal link here</div>
+              </label>
+            </div>
+            <div className="flex gap-3 mb-6">
+              <button onClick={() => syncNow(id)} className="bg-white border border-black/10 px-6 py-3 text-sm uppercase tracking-wider">Synchronizuj teraz</button>
+              {lastSyncAtByApartment[id] && (
+                <div className="text-xs text-black/60 self-center">Ostatnia synchronizacja: {new Date(lastSyncAtByApartment[id]!).toLocaleString()}</div>
+              )}
+            </div>
+            <CalendarManager apartmentId={id} />
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 export const AdminPage = () => {
   const { t } = useLanguage();
@@ -11,9 +85,8 @@ export const AdminPage = () => {
   const [password, setPassword] = useState("");
   const [activeTab, setActiveTab] = useState("overview"); // 'overview', 'apartments', 'bookings', 'invoices'
 
-  // Hardcoded credentials for demo purposes
-  const ADMIN_EMAIL = "admin@example.com";
-  const ADMIN_PASSWORD = "adminpassword";
+  const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || "admin@example.com";
+  const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || "adminpassword";
 
   const handleLogin = () => {
     if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
@@ -116,38 +189,11 @@ export const AdminPage = () => {
         {/* Main Content Area */}
         <div className="lg:w-4/5 bg-stone-100 p-8 border border-black/10">
           {activeTab === "overview" && (
-            <div>
-              <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">{t("admin.dashboard.title")}</h1>
-              <h2 className="text-2xl font-light uppercase tracking-[0.1em] mb-6">{t("admin.overview.apartmentTitle")}</h2>
-              <p className="text-black/70">Placeholder for overview content.</p>
-              <div className="mt-8 p-6 border border-black/10 bg-white">
-                <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">Quick Stats</h3>
-                <ul className="list-disc list-inside text-black/70 space-y-2">
-                  <li>Total Apartments: 3</li>
-                  <li>Active Bookings: 2</li>
-                  <li>Monthly Revenue: 3000 PLN</li>
-                </ul>
-              </div>
-            </div>
+            <OverviewTab />
           )}
 
           {activeTab === "apartments" && (
-            <div>
-              <h1 className="text-4xl font-light uppercase tracking-[0.15em] mb-8">Apartments Management</h1>
-              <h2 className="text-2xl font-light uppercase tracking-[0.1em] mb-6">List of Apartments</h2>
-              <p className="text-black/70">Placeholder for apartment listing and editing.</p>
-              <div className="mt-8 p-6 border border-black/10 bg-white">
-                <h3 className="text-xl font-light uppercase tracking-[0.1em] mb-4">Apartment Details</h3>
-                <ul className="list-disc list-inside text-black/70 space-y-2">
-                  <li>Apartment Krakow 1: Active</li>
-                  <li>Apartment Krakow 2: Active</li>
-                  <li>Apartment Wieliczka: Active</li>
-                </ul>
-                <button className="mt-4 bg-black text-white px-6 py-3 text-sm uppercase tracking-wider hover:bg-black/90 transition-colors">
-                  Add New Apartment
-                </button>
-              </div>
-            </div>
+            <ApartmentsTab />
           )}
 
           {activeTab === "bookings" && (

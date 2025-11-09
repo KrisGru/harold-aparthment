@@ -68,6 +68,12 @@
   position: relative !important;
 }
 
+.apartment-calendar .react-calendar__tile.pending-date {
+  background: rgba(234, 179, 8, 0.15) !important;
+  color: rgba(180, 83, 9, 0.8) !important;
+  position: relative !important;
+}
+
 .apartment-calendar .react-calendar__tile.booked-date::after {
   content: '' !important;
   position: absolute !important;

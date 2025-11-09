@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Calendar } from "react-calendar";
 import { ArrowLeft, MapPin, Users, Bed, Wifi, Car, Coffee, ChevronLeft, ChevronRight, Star, Check, X } from "lucide-react";
-import "react-calendar/dist/Calendar.css";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { AvailabilityCalendar } from "@/components/AvailabilityCalendar";
+import { useReservation } from "@/contexts/ReservationContext";
+import { createCheckoutSession } from "@/utils/checkout";
 
 const apartments = {
   "krakow1": {
@@ -133,8 +134,8 @@ export const ApartmentDetail = () => {
   const { t } = useLanguage();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedDates, setSelectedDates] = useState<Date[]>([]);
-  const [calendarMode, setCalendarMode] = useState<"view" | "book">("view");
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const { startDate, endDate, setRange, guestCount } = useReservation();
   const [isVisible, setIsVisible] = useState(false);
   const [heroColorized, setHeroColorized] = useState(false);
 
@@ -161,45 +162,13 @@ export const ApartmentDetail = () => {
     navigate("/");
   };
 
-  const tileDisabled = ({ date }: { date: Date }) => {
-    if (calendarMode === "view") {
-      return false;
-    }
-    return apartment.bookedDates.some(
-      (bookedDate) =>
-        bookedDate.getDate() === date.getDate() &&
-        bookedDate.getMonth() === date.getMonth() &&
-        bookedDate.getFullYear() === date.getFullYear()
-    );
-  };
-
-  const tileClassName = ({ date }: { date: Date }) => {
-    const isBooked = apartment.bookedDates.some(
-      (bookedDate) =>
-        bookedDate.getDate() === date.getDate() &&
-        bookedDate.getMonth() === date.getMonth() &&
-        bookedDate.getFullYear() === date.getFullYear()
-    );
-    
-    if (calendarMode === "view" && isBooked) {
-      return "booked-date";
-    }
-    
-    return "";
-  };
-
-  const handleDateChange = (value: any) => {
-    if (calendarMode === "book") {
-      if (Array.isArray(value)) {
-        setSelectedDates(value);
-      } else {
-        setSelectedDates([value]);
-      }
-    }
+  const onRangeChange = (s: Date | null, e: Date | null) => {
+    setRange(s, e);
+    if (s && e) setSelectedDates([s, e]);
   };
 
   const handleBooking = () => {
-    if (selectedDates.length === 0) {
+    if (!startDate || !endDate) {
       alert("Proszę wybrać daty pobytu");
       return;
     }
@@ -212,8 +181,8 @@ export const ApartmentDetail = () => {
   };
 
   const calculateNights = () => {
-    if (selectedDates.length === 2) {
-      const diffTime = Math.abs(selectedDates[1].getTime() - selectedDates[0].getTime());
+    if (startDate && endDate) {
+      const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       return diffDays;
     }
@@ -475,44 +444,17 @@ export const ApartmentDetail = () => {
                   <div className="text-sm text-black/60 uppercase tracking-wider">{t("apartment.perNight")}</div>
                 </div>
 
-                {/* Calendar Mode Toggle */}
-                <div className="flex gap-2 mb-6">
-                  <button
-                    onClick={() => setCalendarMode("view")}
-                    className={`flex-1 py-3 text-xs uppercase tracking-wider transition-all ${
-                      calendarMode === "view"
-                        ? "bg-black text-white"
-                        : "bg-white text-black border border-black/10 hover:bg-black/5"
-                    }`}
-                  >
-                    Zobacz zajęte
-                  </button>
-                  <button
-                    onClick={() => setCalendarMode("book")}
-                    className={`flex-1 py-3 text-xs uppercase tracking-wider transition-all ${
-                      calendarMode === "book"
-                        ? "bg-black text-white"
-                        : "bg-white text-black border border-black/10 hover:bg-black/5"
-                    }`}
-                  >
-                    Zarezerwuj
-                  </button>
-                </div>
-
-                {/* Calendar */}
                 <div className="mb-6">
-                  <Calendar
-                    selectRange={calendarMode === "book"}
-                    tileDisabled={tileDisabled}
-                    tileClassName={tileClassName}
-                    className="apartment-calendar"
-                    onChange={handleDateChange}
-                    value={calendarMode === "book" ? selectedDates : null}
+                  <AvailabilityCalendar
+                    apartmentId={apartment.id}
+                    mode="book"
+                    staticBookedDates={apartment.bookedDates}
+                    value={startDate && endDate ? [startDate, endDate] : null}
+                    onRangeChange={onRangeChange}
                   />
                 </div>
 
-                {/* Booking Summary */}
-                {calendarMode === "book" && selectedDates.length === 2 && (
+                {(startDate && endDate) && (
                   <div className="bg-white p-6 mb-6 border border-black/10">
                     <div className="space-y-3 text-sm">
                       <div className="flex justify-between">
@@ -532,24 +474,14 @@ export const ApartmentDetail = () => {
                   </div>
                 )}
 
-                {/* Book Button */}
-                {calendarMode === "book" && (
-                  <button
-                    onClick={handleBooking}
-                    className="w-full text-white px-8 py-4 text-sm uppercase tracking-wider hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: apartment.accentColor }}
-                    disabled={selectedDates.length !== 2}
-                  >
-                    {t("apartment.bookNow")}
-                  </button>
-                )}
-
-                {calendarMode === "view" && (
-                  <div className="text-center text-sm text-black/60 uppercase tracking-wider">
-                    <p className="mb-2">Czerwone daty są zajęte</p>
-                    <p>Przełącz na "Zarezerwuj" aby wybrać termin</p>
-                  </div>
-                )}
+                <button
+                  onClick={handleBooking}
+                  className="w-full text-white px-8 py-4 text-sm uppercase tracking-wider hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: apartment.accentColor }}
+                  disabled={!(startDate && endDate)}
+                >
+                  {t("apartment.bookNow")}
+                </button>
               </div>
 
               {/* Contact Info */}
@@ -569,7 +501,6 @@ export const ApartmentDetail = () => {
         </div>
       </div>
 
-      {/* Booking Modal */}
       {showBookingModal && (
         <div className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-6 animate-fadeIn">
           <div className="bg-white max-w-2xl w-full p-12 relative">
@@ -579,21 +510,14 @@ export const ApartmentDetail = () => {
             >
               <X size={28} />
             </button>
-            
+
             <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-6">
-                <Check size={32} className="text-green-600" />
-              </div>
-              <h2 className="text-3xl font-light uppercase tracking-[0.15em] mb-4">
-                Rezerwacja potwierdzona!
-              </h2>
-              <p className="text-black/60">
-                Dziękujemy za wybór naszego apartamentu. Szczegóły rezerwacji zostały wysłane na Twój email.
-              </p>
+              <h2 className="text-3xl font-light uppercase tracking-[0.15em] mb-2">Podsumowanie</h2>
+              <p className="text-black/60">Sprawdź szczegóły i przejdź do płatności</p>
             </div>
 
             <div className="bg-stone-50 p-8 mb-8">
-              <h3 className="text-lg uppercase tracking-wider mb-6">Podsumowanie rezerwacji</h3>
+              <h3 className="text-lg uppercase tracking-wider mb-6">Szczegóły rezerwacji</h3>
               <div className="space-y-4">
                 <div className="flex justify-between">
                   <span className="text-black/60">Apartament:</span>
@@ -602,8 +526,12 @@ export const ApartmentDetail = () => {
                 <div className="flex justify-between">
                   <span className="text-black/60">Daty:</span>
                   <span className="font-medium">
-                    {selectedDates[0]?.toLocaleDateString('pl-PL')} - {selectedDates[1]?.toLocaleDateString('pl-PL')}
+                    {startDate?.toLocaleDateString('pl-PL')} - {endDate?.toLocaleDateString('pl-PL')}
                   </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-black/60">Goście:</span>
+                  <span className="font-medium">{guestCount}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-black/60">Liczba nocy:</span>
@@ -617,16 +545,35 @@ export const ApartmentDetail = () => {
               </div>
             </div>
 
-            <button
-              onClick={() => {
-                setShowBookingModal(false);
-                handleBackClick();
-              }}
-              className="w-full text-white px-8 py-4 text-sm uppercase tracking-wider hover:opacity-90 transition-colors"
-              style={{ backgroundColor: apartment.accentColor }}
-            >
-              Powrót do apartamentów
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowBookingModal(false)}
+                className="flex-1 bg-white border border-black/10 px-6 py-4 text-sm uppercase tracking-wider"
+              >
+                Powrót
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    if (!startDate || !endDate) return;
+                    const url = await createCheckoutSession({
+                      apartmentId: apartment.id,
+                      startDate,
+                      endDate,
+                      guestCount,
+                      priceHint: totalPrice,
+                    });
+                    window.location.href = url;
+                  } catch (e: any) {
+                    alert(e?.message || 'Błąd płatności');
+                  }
+                }}
+                className="flex-1 text-white px-8 py-4 text-sm uppercase tracking-wider hover:opacity-90 transition-colors"
+                style={{ backgroundColor: apartment.accentColor }}
+              >
+                Przejdź do płatności
+              </button>
+            </div>
           </div>
         </div>
       )}

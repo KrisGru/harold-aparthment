@@ -10,6 +10,9 @@ import { TestimonialsSection } from "@/sections/TestimonialsSection";
 import { Footer } from "@/sections/Footer";
 import { CookieConsent } from "@/components/CookieConsent";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { ReservationProvider } from "@/contexts/ReservationContext";
+import { SyncProvider } from "@/contexts/SyncContext";
+import { StartModal } from "@/components/modals/StartModal";
 import { ApartmentDetail } from "@/pages/ApartmentDetail";
 import { AttractionDetailPage } from "@/pages/AttractionDetailPage";
 import { AdminPage } from "@/pages/AdminPage";
@@ -29,17 +32,22 @@ const HomePage = () => (
 export const App = () => {
   return (
     <LanguageProvider>
-      <Router>
-        <div className="bg-white text-black min-h-screen overflow-x-hidden">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/apartment/:id" element={<ApartmentDetail />} />
-            <Route path="/attraction/:id" element={<AttractionDetailPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-          </Routes>
-          <CookieConsent />
-        </div>
-      </Router>
+      <ReservationProvider>
+        <SyncProvider>
+          <Router>
+            <div className="bg-white text-black min-h-screen overflow-x-hidden">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/apartment/:id" element={<ApartmentDetail />} />
+                <Route path="/attraction/:id" element={<AttractionDetailPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+              </Routes>
+              <CookieConsent />
+              <StartModal />
+            </div>
+          </Router>
+        </SyncProvider>
+      </ReservationProvider>
     </LanguageProvider>
   );
 };
