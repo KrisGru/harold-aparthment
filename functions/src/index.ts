@@ -165,8 +165,7 @@ export const importICal = functions.https.onRequest(async (req, res) => {
     const { apartmentId } = req.body || {};
     if (!apartmentId) return res.status(400).json({ error: 'Missing apartmentId' });
 
-    // Admin settings document could reside in admins/{adminId}/settings, here simplified
-    const settingsDoc = await db.doc('admins/default/settings').get();
+    const settingsDoc = await db.doc(`apartments/${apartmentId}/settings/main`).get();
     const { airbnbICalUrl, bookingICalUrl } = (settingsDoc.exists ? settingsDoc.data() : {}) as any;
 
     const urls = [airbnbICalUrl, bookingICalUrl].filter(Boolean) as string[];
@@ -175,29 +174,55 @@ export const importICal = functions.https.onRequest(async (req, res) => {
     for (const url of urls) {
       const resp = await fetch(url);
       if (!resp.ok) continue;
-      const text = await resp.text();
-      const events = parseICS(text);
-      for (const ev of events) {
-        if (ev.start && ev.end) {
-          ranges.push({ start: new Date(ev.start).toISOString(), end: new Date(ev.end).toISOString() });
+      const icsText = await resp.text();
+      const expander = new ICalExpander({ ics: icsText, maxIterations: 1000 });
+      const windowStart = new Date('2000-01-01');
+      const windowEnd = new Date('2100-01-01');
+      const { events, occurrences } = expander.between(windowStart, windowEnd);
+      events.forEach((ev: any) => {
+        if (ev.startDate && ev.endDate) {
+          ranges.push({ start: ev.startDate.toJSDate().toISOString(), end: ev.endDate.toJSDate().toISOString() });
         }
-      }
+      });
+      occurrences.forEach((occ: any) => {
+        ranges.push({ start: occ.startDate.toJSDate().toISOString(), end: occ.endDate.toJSDate().toISOString() });
+      });
     }
+
+    const merged = mergeRangesServer(ranges.map(r => ({ start: new Date(r.start), end: new Date(r.end) }))).map(r => ({ start: r.start.toISOString(), end: r.end.toISOString() }));
 
     const batch = db.batch();
     const col = db.collection(`apartments/${apartmentId}/externalBookings`);
     const existing = await col.get();
     existing.forEach((d) => batch.delete(d.ref));
-    ranges.forEach((r) => batch.set(col.doc(), r));
+    merged.forEach((r) => batch.set(col.doc(), r));
     await batch.commit();
 
     await db.collection(`apartments/${apartmentId}/syncLogs`).add({
       at: admin.firestore.FieldValue.serverTimestamp(),
-      count: ranges.length,
+      count: merged.length,
     });
 
-    return res.json({ imported: ranges.length });
+    return res.json({ imported: merged.length, ranges: merged });
   } catch (e: any) {
     return res.status(500).json({ error: e?.message || 'Import error' });
   }
 });
+
+function mergeRangesServer(ranges: { start: Date; end: Date }[]) {
+  if (!ranges.length) return [] as { start: Date; end: Date }[];
+  const sorted = [...ranges].sort((a, b) => normalizeDate(a.start).getTime() - normalizeDate(b.start).getTime());
+  const out: { start: Date; end: Date }[] = [];
+  let cur = { ...sorted[0] };
+  for (let i = 1; i < sorted.length; i++) {
+    const r = sorted[i];
+    if (normalizeDate(cur.start).getTime() < normalizeDate(r.end).getTime() && normalizeDate(r.start).getTime() < normalizeDate(cur.end).getTime()) {
+      cur.end = new Date(Math.max(cur.end.getTime(), r.end.getTime()));
+    } else {
+      out.push(cur);
+      cur = { ...r };
+    }
+  }
+  out.push(cur);
+  return out;
+}
