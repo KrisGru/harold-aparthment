@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Home, Settings, FileText, CalendarDays, DollarSign } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useSync } from "@/contexts/SyncContext";
 
 export const AdminPage = () => {
   const { t } = useLanguage();
