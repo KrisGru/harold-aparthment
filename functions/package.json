@@ -1,6 +1,7 @@
 {
   "name": "functions",
   "private": true,
+  "description": "Cloud Functions for booking (Stripe checkout, iCal import)",
   "engines": { "node": "18" },
   "main": "lib/index.js",
   "scripts": {
