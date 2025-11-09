@@ -12,7 +12,7 @@ import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import Stripe from 'stripe';
 import fetch from 'node-fetch';
-import { parseICS } from './ical';
+import { ICalExpander } from 'ical-expander';
 
 try {
   if (!admin.apps.length) {
