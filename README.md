@@ -15,7 +15,9 @@ ENV (client)
 Cloud Functions (Node)
 - createCheckoutSession: POST -> { apartmentId, startDate, endDate, guestCount, extras, priceHint } -> { url }
 - stripeWebhook: Stripe webhook endpoint
-- importICal: POST -> { apartmentId } -> { imported }
+- saveApartmentSettings: POST -> { apartmentId, airbnbICalUrl, bookingICalUrl, minStay?, basePrice? }
+- upsertPricingRule: POST -> { apartmentId, startDate, endDate, basePrice, minStay? }
+- importICal: POST -> { apartmentId } -> { imported, ranges }
 
 ENV (server)
 - STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PUBLISHABLE_KEY
