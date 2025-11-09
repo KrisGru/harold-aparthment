@@ -12,7 +12,7 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ReservationProvider } from "@/contexts/ReservationContext";
 import { SyncProvider } from "@/contexts/SyncContext";
-import { EntryModal } from "@/components/EntryModal";
+import { StartModal } from "@/components/modals/StartModal";
 import { ApartmentDetail } from "@/pages/ApartmentDetail";
 import { AttractionDetailPage } from "@/pages/AttractionDetailPage";
 import { AdminPage } from "@/pages/AdminPage";
